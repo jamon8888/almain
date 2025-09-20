@@ -19,6 +19,10 @@ import CrunchbaseDisplay from './crunchbase/CrunchbaseDisplay';
 import PitchBookDisplay from './pitchbook/PitchBookDisplay';
 import TracxnDisplay from "./tracxn/TracxnDisplay";
 import FoundersDisplay from "./founders/FoundersDisplay";
+import LegalIntelligenceDisplay from "./legal/LegalIntelligenceDisplay";
+import DecisionMakersDisplay from "./executives/DecisionMakersDisplay";
+import PainPointsDisplay from "./intelligence/PainPointsDisplay";
+import ContactStrategyDisplay from "./intelligence/ContactStrategyDisplay";
 import {
   LinkedInSkeleton,
   YouTubeSkeleton,
@@ -125,6 +129,14 @@ export default function CompanyResearcher() {
   const [tracxnData, setTracxnData] = useState<any>(null);
   const [founders, setFounders] = useState<Founder[] | null>(null);
   const [companyMap, setCompanyMap] = useState<CompanyMapData | null>(null);
+
+  // Legal Intelligence State
+  const [litigationData, setLitigationData] = useState<any>(null);
+  const [regulatoryData, setRegulatoryData] = useState<any>(null);
+  const [secFilings, setSecFilings] = useState<any>(null);
+  const [decisionMakers, setDecisionMakers] = useState<any>(null);
+  const [painPointAnalysis, setPainPointAnalysis] = useState<any>(null);
+  const [contactStrategy, setContactStrategy] = useState<any>(null);
 
   // Function to check if a string is a valid URL
   const isValidUrl = (url: string): boolean => {
@@ -702,6 +714,149 @@ export default function CompanyResearcher() {
     }
   };
 
+  // Legal Intelligence fetch functions
+  const fetchLitigationHistory = async (url: string) => {
+    try {
+      const response = await fetch('/api/legal/litigation-history', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ websiteurl: url }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch litigation history');
+      }
+
+      const data = await response.json();
+      return data.results || [];
+    } catch (error) {
+      console.error('Error fetching litigation history:', error);
+      throw error;
+    }
+  };
+
+  const fetchRegulatoryCompliance = async (url: string) => {
+    try {
+      const response = await fetch('/api/legal/regulatory-compliance', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ websiteurl: url }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch regulatory compliance data');
+      }
+
+      const data = await response.json();
+      return data.results || [];
+    } catch (error) {
+      console.error('Error fetching regulatory compliance:', error);
+      throw error;
+    }
+  };
+
+  const fetchSecFilings = async (url: string) => {
+    try {
+      const response = await fetch('/api/legal/sec-filings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ websiteurl: url }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch SEC filings');
+      }
+
+      const data = await response.json();
+      return data.results || [];
+    } catch (error) {
+      console.error('Error fetching SEC filings:', error);
+      throw error;
+    }
+  };
+
+  const fetchDecisionMakers = async (url: string) => {
+    try {
+      const response = await fetch('/api/executives/decision-makers', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ websiteurl: url }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch decision makers');
+      }
+
+      const data = await response.json();
+      return data.results || [];
+    } catch (error) {
+      console.error('Error fetching decision makers:', error);
+      throw error;
+    }
+  };
+
+  const fetchPainPointAnalysis = async (companyData: any, newsData: any, financialData: any, url: string) => {
+    try {
+      const response = await fetch('/api/intelligence/pain-points', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          companyData,
+          newsData,
+          financialData,
+          websiteurl: url
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to analyze pain points');
+      }
+
+      const data = await response.json();
+      return data.result;
+    } catch (error) {
+      console.error('Error analyzing pain points:', error);
+      throw error;
+    }
+  };
+
+  const fetchContactStrategy = async (executiveData: any, painPointData: any, companyData: any, url: string) => {
+    try {
+      const response = await fetch('/api/intelligence/contact-strategy', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          executiveData,
+          painPointData,
+          companyData,
+          websiteurl: url
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to generate contact strategy');
+      }
+
+      const data = await response.json();
+      return data.result;
+    } catch (error) {
+      console.error('Error generating contact strategy:', error);
+      throw error;
+    }
+  };
+
   // Add helper function to process LinkedIn text
   const processLinkedInText = (data: LinkedInData) => {
     const extract = (marker: string): string => {
@@ -775,6 +930,14 @@ export default function CompanyResearcher() {
     setFounders(null);
     setCompanyMap(null);
 
+    // Reset legal intelligence states
+    setLitigationData(null);
+    setRegulatoryData(null);
+    setSecFilings(null);
+    setDecisionMakers(null);
+    setPainPointAnalysis(null);
+    setContactStrategy(null);
+
     try {
       // Run all API calls in parallel
       const promises = [
@@ -847,7 +1010,60 @@ export default function CompanyResearcher() {
 
         fetchFounders(domainName)
           .then((data) => setFounders(data))
-          .catch((error) => setErrors(prev => ({ ...prev, founders: error instanceof Error ? error.message : 'An error occurred with founders' })))
+          .catch((error) => setErrors(prev => ({ ...prev, founders: error instanceof Error ? error.message : 'An error occurred with founders' }))),
+
+        // Legal Intelligence API calls
+        fetchLitigationHistory(domainName)
+          .then((data) => setLitigationData(data))
+          .catch((error) => setErrors(prev => ({ ...prev, litigation: error instanceof Error ? error.message : 'An error occurred with litigation history' }))),
+
+        fetchRegulatoryCompliance(domainName)
+          .then((data) => setRegulatoryData(data))
+          .catch((error) => setErrors(prev => ({ ...prev, regulatory: error instanceof Error ? error.message : 'An error occurred with regulatory compliance' }))),
+
+        fetchSecFilings(domainName)
+          .then((data) => setSecFilings(data))
+          .catch((error) => setErrors(prev => ({ ...prev, secFilings: error instanceof Error ? error.message : 'An error occurred with SEC filings' }))),
+
+        fetchDecisionMakers(domainName)
+          .then((data) => setDecisionMakers(data))
+          .catch((error) => setErrors(prev => ({ ...prev, decisionMakers: error instanceof Error ? error.message : 'An error occurred with decision makers' }))),
+
+        // Advanced analysis - these depend on other data, so we'll handle them separately
+        (async () => {
+          try {
+            // Wait for some basic data to be collected
+            await new Promise(resolve => setTimeout(resolve, 5000));
+
+            // Collect available data for analysis
+            const analysisData = {
+              companyData: companySummary || {},
+              newsData: news || [],
+              financialData: fundingData || {},
+            };
+
+            const painPoints = await fetchPainPointAnalysis(
+              analysisData.companyData,
+              analysisData.newsData,
+              analysisData.financialData,
+              domainName
+            );
+            setPainPointAnalysis(painPoints);
+
+            // Generate contact strategy based on executives and pain points
+            if (decisionMakers && painPoints) {
+              const strategy = await fetchContactStrategy(
+                decisionMakers,
+                painPoints,
+                analysisData.companyData,
+                domainName
+              );
+              setContactStrategy(strategy);
+            }
+          } catch (error) {
+            setErrors(prev => ({ ...prev, analysis: error instanceof Error ? error.message : 'An error occurred with advanced analysis' }));
+          }
+        })()
       ];
 
       await Promise.allSettled(promises);
@@ -999,7 +1215,48 @@ export default function CompanyResearcher() {
               </div>
             )}
           </div>
-      
+
+        {/* Legal Intelligence Section */}
+        {(litigationData || regulatoryData || secFilings || decisionMakers ||
+          painPointAnalysis || contactStrategy) && (
+          <div className="space-y-16 pt-12">
+            <div className="flex items-center">
+              <h2 className="text-4xl font-medium">⚖️ Legal & Business Intelligence</h2>
+            </div>
+
+            {/* Legal Intelligence Display */}
+            {(litigationData || regulatoryData || secFilings) && (
+              <div className="opacity-0 animate-fade-up [animation-delay:200ms]">
+                <LegalIntelligenceDisplay
+                  litigationData={litigationData}
+                  regulatoryData={regulatoryData}
+                  secFilings={secFilings}
+                />
+              </div>
+            )}
+
+            {/* Enhanced Decision Makers Display */}
+            {decisionMakers && decisionMakers.length > 0 && (
+              <div className="opacity-0 animate-fade-up [animation-delay:400ms]">
+                <DecisionMakersDisplay executives={decisionMakers} />
+              </div>
+            )}
+
+            {/* Pain Points Analysis */}
+            {painPointAnalysis && (
+              <div className="opacity-0 animate-fade-up [animation-delay:600ms]">
+                <PainPointsDisplay analysis={painPointAnalysis} />
+              </div>
+            )}
+
+            {/* Contact Strategy */}
+            {contactStrategy && (
+              <div className="opacity-0 animate-fade-up [animation-delay:800ms]">
+                <ContactStrategyDisplay strategy={contactStrategy} />
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Company Socials Section */}
           <div className="space-y-16 pt-12">
